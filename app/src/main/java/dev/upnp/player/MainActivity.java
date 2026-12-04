@@ -715,9 +715,9 @@ public final class MainActivity extends Activity {
                 showPlaybackMessage("播放失敗：" + errorMessage(error), "重試", () -> prepare(retryPosition, true));
             }
         });
+        engine.setPlayWhenReady(autoplay);
         engine.setMediaItem(MediaItem.fromUri(playingItem.url));
         engine.seekTo(Math.max(0, position));
-        engine.setPlayWhenReady(autoplay);
         engine.prepare();
         playerView.showController();
         playerView.findViewById(androidx.media3.ui.R.id.exo_play_pause).requestFocus();

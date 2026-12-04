@@ -2,3 +2,6 @@
 .android/
 local.properties
 **/build/
+handoff*
+AGENTS.md
+ARCHITECTURE.md
