@@ -95,6 +95,43 @@ class Trace:
             self.pair('DD')
             self.hold(800)
             self.pair('DD')
+        elif name == 'session':
+            self.pair('UU')
+            self.hold(1800)
+            self.pair('UU')
+            self.hold(1800)
+            self.h, self.v = 5.6, 9.2
+            self.pair('LL')
+            self.pair('UU')
+            self.h, self.v = 6, 9.6
+            self.pair('LL')
+            self.pair('UU')
+            self.h, self.v = 7, 11
+            for direction, interval in [('R', 300), ('U', 420), ('R', 340), ('U', 460)]:
+                self.stroke(direction)
+                self.hold(interval)
+                self.stroke(direction)
+                self.hold(700)
+            self.move(600, tilt=180)
+            self.hold(3000)
+            self.pair('RR', 1400)
+            for kind in ('gap', 'background', 'error'):
+                direction = 'R' if kind == 'gap' else 'L'
+                self.stroke(direction)
+                self.move(160, self.h if direction == 'R' else -self.h, tilt=180)
+                self.hold(1300)
+                if kind != 'gap':
+                    self.event(kind)
+                if kind == 'error':
+                    return
+                self.ms += 700
+                if kind == 'background':
+                    self.event('resume')
+                self.move(160, tilt=180)
+                self.hold(2400)
+                if kind == 'background':
+                    self.pair('DD')
+                    self.pair('DD')
         elif name == 'fixed':
             self.move(500, tilt=180)
             self.hold(3000)
@@ -152,9 +189,15 @@ class Trace:
         self.event('exit')
 
 
+def profile(name):
+    if name in ('personal', 'session'):
+        return 'personal'
+    return 'small' if name == 'small' else 'standard'
+
+
 if __name__ == '__main__':
     name = sys.argv[1]
-    mode = sys.argv[2] if len(sys.argv) > 2 else name if name in ('personal', 'small') else 'standard'
+    mode = sys.argv[2] if len(sys.argv) > 2 else profile(name)
     trace = Trace(mode)
     trace.scenario(name)
     csv.writer(sys.stdout, lineterminator='\n').writerows(trace.rows)

@@ -30,14 +30,18 @@ final class Trial implements Closeable {
 
     void advance() throws IOException {
         String line = trace.readLine();
-        next = line == null ? null : line.split(",");
-        if (next == null) return;
+        if (line == null) {
+            next = null;
+            return;
+        }
+        String[] fields = line.split(",");
+        if (fields.length < 2) throw new IOException("缺少軌跡事件");
         try {
-            time = Long.parseLong(next[0]);
+            time = Long.parseLong(fields[0]);
         } catch (NumberFormatException e) {
             throw new IOException("軌跡時間格式錯誤", e);
         }
-        if (next.length < 2) throw new IOException("缺少軌跡事件");
+        next = fields;
     }
 
     String kind() {

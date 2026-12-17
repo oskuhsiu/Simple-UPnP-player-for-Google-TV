@@ -192,6 +192,7 @@ public final class LabActivity extends Activity implements SensorEventListener {
                         if (lastSample >= 0) interrupt(ms, "gap");
                     }
                     case "error" -> {
+                        interrupt(ms, "error");
                         player.setMediaItem(MediaItem.fromUri(Uri.fromFile(new File(getFilesDir(), "missing.mp4"))));
                         player.prepare();
                         return;
@@ -321,7 +322,8 @@ public final class LabActivity extends Activity implements SensorEventListener {
 
     private void fail(String text) {
         if (player == null) return;
-        interrupt(now(), "error");
+        if (!"error".equals(trial.kind())) interrupt(now(), "error");
+        log(now(), "failure");
         release();
         message(text);
     }

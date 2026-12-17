@@ -1,7 +1,43 @@
 set -eu
 cd "$(dirname "$0")/../.."
 dir=lab/cardboard
-case "$1" in
+pkg=dev.upnp.lab
+case "${1:-}" in
+    build)
+        ./gradlew -PvrLab=cardboard :lab:assembleDebug
+        ;;
+    install)
+        test -s "$2"
+        adb install -r "$dir/build/outputs/apk/debug/lab-debug.apk"
+        adb shell run-as "$pkg" mkdir -p files
+        adb shell -T "run-as $pkg sh -c 'cat > files/video.mp4'" < "$2"
+        adb shell run-as "$pkg" wc -c files/video.mp4
+        ;;
+    start|pull|replay)
+        case "$2" in
+            ''|*[!a-zA-Z0-9_-]*) echo 'Invalid trial name' >&2; exit 2;;
+        esac
+        action=$1
+        name=$2
+        shift 2
+        case "$action" in
+            pull)
+                mkdir -p "$dir/build/trials/$name"
+                for file in input events; do
+                    adb exec-out run-as "$pkg" cat "files/$name/$file.csv" > "$dir/build/trials/$name/$file.csv"
+                done
+                ;;
+            replay)
+                adb shell -T "run-as $pkg sh -c 'cat > files/$name.csv'" < "$dir/build/trials/$name/input.csv"
+                trial="replay_$(date +%s)"
+                echo "$trial"
+                adb shell am start -W -f 0x10008000 -n "$pkg/.LabActivity" --es trial "$trial" --es trace "$name" "$@"
+                ;;
+            start)
+                adb shell am start -W -f 0x10008000 -n "$pkg/.LabActivity" --es trial "$name" "$@"
+                ;;
+        esac
+        ;;
     gestures)
         shift
         out=$dir/build/check
@@ -19,4 +55,5 @@ case "$1" in
         java -cp "$out" dev.upnp.lab.Boundary
         java -cp "$out" dev.upnp.lab.HeadGestureCheck "$@"
         ;;
+    *) echo 'Use build, install MP4, start NAME, pull NAME, replay NAME or gestures [SEEDS]' >&2; exit 2;;
 esac
