@@ -1,0 +1,22 @@
+set -eu
+cd "$(dirname "$0")/../.."
+dir=lab/cardboard
+case "$1" in
+    gestures)
+        shift
+        out=$dir/build/check
+        mkdir -p "$out"
+        javac -d "$out" "$dir/src/main/java/dev/upnp/lab/HeadGestures.java" "$dir/src/main/java/dev/upnp/lab/Orientation.java" "$dir/HeadGestureCheck.java"
+        source="${ANDROID_HOME:-$HOME/Library/Android/sdk}/sources/android-37.0/android/hardware/SensorManager.java"
+        {
+            printf '%s\n' 'package dev.upnp.lab;' 'final class AndroidSensor {'
+            sed -n '/private static boolean remapCoordinateSystemImpl(/,/^    }$/p; /public static void getRotationMatrixFromVector(/,/^    }$/p' "$source" |
+                sed 's/private static boolean remapCoordinateSystemImpl/static boolean remapCoordinateSystemImpl/'
+            printf '%s\n' '}'
+        } > "$out/AndroidSensor.java"
+        javac -cp "$out" -d "$out" "$out/AndroidSensor.java" "$dir/SensorCheck.java" "$dir/Boundary.java"
+        java -cp "$out" dev.upnp.lab.SensorCheck
+        java -cp "$out" dev.upnp.lab.Boundary
+        java -cp "$out" dev.upnp.lab.HeadGestureCheck "$@"
+        ;;
+esac
