@@ -60,7 +60,7 @@ final class Stereo extends GLSurfaceView implements GLSurfaceView.Renderer {
         int program = glCreateProgram();
         glAttachShader(program, shader(GL_VERTEX_SHADER,
                 "attribute vec2 p; uniform mat4 m; varying vec2 uv; void main(){"
-                + "gl_Position=vec4(p,0.,1.); uv=(m*vec4(p*vec2(.5,-.5)+.5,0.,1.)).xy;}"));
+                + "gl_Position=vec4(p,0.,1.); uv=(m*vec4(p*.5+.5,0.,1.)).xy;}"));
         glAttachShader(program, shader(GL_FRAGMENT_SHADER,
                 "#extension GL_OES_EGL_image_external : require\nprecision mediump float;"
                 + "uniform samplerExternalOES v; varying vec2 uv; void main(){gl_FragColor=texture2D(v,uv);}"));
