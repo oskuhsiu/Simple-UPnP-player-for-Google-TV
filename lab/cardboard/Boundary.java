@@ -26,7 +26,29 @@ class Boundary {
         count++;
     }
 
+    static void held(int approach, int duration, String... expected) {
+        var model = new HeadGestures(0, HeadGestures.STANDARD, HeadGestures.STANDARD);
+        List<String> events = new ArrayList<>();
+        float[] matrix = new float[9];
+        int threshold = 2600 + approach;
+        int end = threshold + duration;
+        for (int t = 0; t <= end + 200; t++) {
+            double angle;
+            if (t < 2600) angle = t >= 2200 && t < 2400 ? 10 : 0;
+            else if (t < threshold) angle = 6;
+            else angle = t <= end ? 10 : 0;
+            AndroidSensor.getRotationMatrixFromVector(matrix, Q.about(0, 1, 0, -angle).sensorValues());
+            var result = model.sample(t, matrix);
+            if (result != null) events.add(result.name());
+        }
+        if (!events.equals(List.of(expected))) throw new AssertionError(
+                "approach=" + approach + " hold=" + duration + " actual=" + events);
+    }
+
     public static void main(String[] args) {
+        held(100, 499, "RIGHT");
+        held(100, 500, "HOLD_RIGHT", "STOP");
+        held(340, 500, "HOLD_RIGHT", "STOP");
         String[] directions = {"RIGHT", "UP", "LEFT", "DOWN"};
         double cone = Math.toDegrees(Math.atan(2.0 / 3));
         for (var profile : List.of(HeadGestures.STANDARD, HeadGestures.SMALL)) {

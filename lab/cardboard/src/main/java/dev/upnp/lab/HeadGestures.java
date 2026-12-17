@@ -87,8 +87,11 @@ final class HeadGestures {
             case DOWN -> pose.y > 0;
             default -> throw new IllegalStateException();
         };
-        if (Math.max(x, y) > 30 || Math.max(x, y) >= limits.valid && (reversed || Math.tan(Math.toRadians(along)) < 1.5 * Math.tan(Math.toRadians(off)))
-                || phase == Phase.MOVING && (ms - departure > 800 || peak < limits.valid && ms - departure > 400)) {
+        boolean diagonal = Math.tan(Math.toRadians(along)) < 1.5 * Math.tan(Math.toRadians(off));
+        boolean holding = validSince >= 0 && along >= limits.valid;
+        boolean expired = peak < limits.valid ? ms - departure > 400 : !holding && ms - departure > 800;
+        if (Math.max(x, y) > 30 || Math.max(x, y) >= limits.valid && (reversed || diagonal)
+                || phase == Phase.MOVING && expired) {
             boolean held = phase == Phase.HELD;
             first = null;
             phase = Phase.WAIT;

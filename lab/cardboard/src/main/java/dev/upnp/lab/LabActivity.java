@@ -200,6 +200,9 @@ public final class LabActivity extends Activity implements SensorEventListener {
                     default -> throw new IOException("未知輸入");
                 }
                 trial.advance();
+                if (lastSample >= 0 && (trial.kind() == null || trial.time - lastSample > GAP_MS)) {
+                    main.postDelayed(silence, Math.max(0, lastSample + GAP_MS + 1 - now()));
+                }
             }
         } catch (IOException | NumberFormatException | IndexOutOfBoundsException e) {
             fail("軌跡格式錯誤");
@@ -226,7 +229,7 @@ public final class LabActivity extends Activity implements SensorEventListener {
         }
         lastSample = ms;
         main.removeCallbacks(silence);
-        main.postDelayed(silence, GAP_MS + 1);
+        if (trace == null) main.postDelayed(silence, GAP_MS + 1);
         trial.sample(ms, calibrating, display, values);
         if (calibrating) {
             if (calibration.sample(ms, values)) {
@@ -323,6 +326,10 @@ public final class LabActivity extends Activity implements SensorEventListener {
         message(text);
     }
 
+    @Override public void onBackPressed() {
+        finish();
+    }
+
     @Override protected void onPause() {
         if (countdown) {
             countdown = false;
@@ -332,6 +339,7 @@ public final class LabActivity extends Activity implements SensorEventListener {
         if (active) {
             active = false;
             player.pause();
+            overlay.clear.run();
             sensors.unregisterListener(this);
             main.removeCallbacksAndMessages(null);
             interrupt(now(), isFinishing() ? "exit" : "background");
@@ -345,8 +353,17 @@ public final class LabActivity extends Activity implements SensorEventListener {
         if (player == null || active) return;
         active = true;
         stereo.onResume();
+        overlay.invalidate();
         if (start >= 0) {
             interrupt(now(), "resume");
+            if (trace != null) {
+                try {
+                    while (trial.kind() != null && trial.time < now()) trial.advance();
+                } catch (IOException e) {
+                    fail("軌跡格式錯誤");
+                    return;
+                }
+            }
             listen();
         } else if (player.getPlaybackState() == Player.STATE_READY) startInput();
     }

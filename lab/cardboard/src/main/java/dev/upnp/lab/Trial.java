@@ -15,16 +15,29 @@ final class Trial implements Closeable {
 
     Trial(File folder, File source) throws IOException {
         if (!folder.mkdir()) throw new IOException("試次名稱已使用");
+        trace = source == null ? null : new BufferedReader(new FileReader(source));
+        if (trace != null) {
+            try {
+                advance();
+            } catch (IOException e) {
+                trace.close();
+                throw e;
+            }
+        }
         input = new PrintWriter(new File(folder, "input.csv"));
         events = new PrintWriter(new File(folder, "events.csv"));
-        trace = source == null ? null : new BufferedReader(new FileReader(source));
-        if (trace != null) advance();
     }
 
     void advance() throws IOException {
         String line = trace.readLine();
         next = line == null ? null : line.split(",");
-        if (next != null) time = Long.parseLong(next[0]);
+        if (next == null) return;
+        try {
+            time = Long.parseLong(next[0]);
+        } catch (NumberFormatException e) {
+            throw new IOException("軌跡時間格式錯誤", e);
+        }
+        if (next.length < 2) throw new IOException("缺少軌跡事件");
     }
 
     String kind() {

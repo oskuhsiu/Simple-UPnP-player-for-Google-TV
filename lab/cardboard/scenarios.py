@@ -60,10 +60,10 @@ class Trace:
         for _ in range(3):
             self.move(240, .6, .8)
             self.move(260)
-        for d in 'UDLLR':
+        for d in 'UUDDLLLRR':
             start = self.ms
             self.hold(600)
-            if d == 'L' and self.ms < 12000:
+            if d == 'L' and self.ms < 18000:
                 self.move(300, -.5)
                 self.move(300)
             else:

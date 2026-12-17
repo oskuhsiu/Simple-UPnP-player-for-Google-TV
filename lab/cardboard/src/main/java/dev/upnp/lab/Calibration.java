@@ -6,6 +6,7 @@ final class Calibration {
     private static final String[] LABELS = {"自然觀看", "↑", "↓", "←", "→"};
     private final Limits[] results = new Limits[5];
     private final Orientation pose;
+    private Limits firstPair;
     private int step;
     private long start = -1, leftAt, returnedAt;
     private double swayX, swayY, peak, skew, speed, weakest, gap, error;
@@ -20,7 +21,7 @@ final class Calibration {
     String prompt() {
         if (start < 0) return "保持自然姿勢";
         if (step == 0) return LABELS[0];
-        return (retry ? "重試  " : "") + LABELS[step] + "  兩次，每次回中";
+        return (retry ? "重試  " : "") + LABELS[step] + "  兩次，每次回中  " + (firstPair == null ? "1/2" : "2/2");
     }
 
     boolean sample(long ms, float[] matrix) {
@@ -71,9 +72,14 @@ final class Calibration {
         }
         double center = Math.max(rest, error + .3);
         double valid = Math.max(center + 1.5, weakest * .72);
-        results[step] = new Limits(center, (center + valid) / 2, valid, Math.max(300, gap + 200));
+        Limits pair = new Limits(center, (center + valid) / 2, valid, Math.max(300, gap + 200));
         measurement = "direction," + LABELS[step] + "," + weakest + "," + skew + "," + error + "," + speed + "," + gap;
-        step++;
+        if (firstPair == null) {
+            firstPair = pair;
+        } else {
+            results[step++] = combine(firstPair, pair);
+            firstPair = null;
+        }
         begin(ms);
         return step == LABELS.length;
     }
