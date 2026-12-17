@@ -1,0 +1,66 @@
+package dev.upnp.lab;
+
+import java.io.BufferedReader;
+import java.io.Closeable;
+import java.io.File;
+import java.io.FileReader;
+import java.io.IOException;
+import java.io.PrintWriter;
+
+final class Trial implements Closeable {
+    private final BufferedReader trace;
+    private final PrintWriter input, events;
+    private String[] next;
+    long time;
+
+    Trial(File folder, File source) throws IOException {
+        if (!folder.mkdir()) throw new IOException("試次名稱已使用");
+        input = new PrintWriter(new File(folder, "input.csv"));
+        events = new PrintWriter(new File(folder, "events.csv"));
+        trace = source == null ? null : new BufferedReader(new FileReader(source));
+        if (trace != null) advance();
+    }
+
+    void advance() throws IOException {
+        String line = trace.readLine();
+        next = line == null ? null : line.split(",");
+        if (next != null) time = Long.parseLong(next[0]);
+    }
+
+    String kind() {
+        return next == null ? null : next[1];
+    }
+
+    int rotation() {
+        return Integer.parseInt(next[2]);
+    }
+
+    float[] matrix() {
+        float[] result = new float[9];
+        for (int i = 0; i < 9; i++) result[i] = Float.parseFloat(next[i + 3]);
+        return result;
+    }
+
+    void sample(long ms, boolean calibrating, int rotation, float[] matrix) {
+        StringBuilder row = new StringBuilder().append(ms).append(calibrating ? ",demo," : ",pose,").append(rotation);
+        for (float value : matrix) row.append(',').append(value);
+        input.println(row);
+    }
+
+    void interrupt(long ms, String kind) {
+        input.println(ms + "," + kind);
+        input.flush();
+    }
+
+    void log(long ms, String action, long before, long after, boolean playing, boolean panel) {
+        events.println(ms + "," + before + "," + after + "," + playing + "," + panel + "," + action);
+        events.flush();
+    }
+
+    @Override public void close() throws IOException {
+        input.close();
+        events.close();
+        if (trace != null) trace.close();
+        if (input.checkError() || events.checkError()) throw new IOException("無法寫入試次");
+    }
+}
