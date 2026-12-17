@@ -7,9 +7,3 @@ dependencyResolutionManagement {
 }
 rootProject.name = 'UPnP Player'
 include ':app'
-
-def lab = providers.gradleProperty('vrLab')
-if (lab.isPresent()) {
-    include ':lab'
-    if (lab.get() == 'cardboard') project(':lab').projectDir = file('lab/cardboard')
-}

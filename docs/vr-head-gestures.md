@@ -8,7 +8,7 @@
 
 **[辨識函式](vr-head-gestures/HeadGestures.java) · [實驗報告與重跑方法](vr-head-gestures/experiments.md) · [完整資料夾](vr-head-gestures/)**
 
-這份 Java 成品可獨立辨識六種手勢，尚未綁定播放指令。[早期的停留與側傾操作](vr-input.md)仍在實驗 APK 中。以下角度與時間只描述合成測試所用的幅度模型，尚未經真人校準。
+這份 Java 成品可獨立辨識六種手勢，尚未綁定播放指令。[早期的停留與側傾操作](vr-input.md)只適用於已停用的第一代實驗。以下角度與時間只描述合成測試所用的幅度模型，尚未經真人校準。
 
 ## 成品用法
 
@@ -45,7 +45,7 @@ HeadGestures.Gesture gesture = gestures.sample(event.timestamp / 1_000_000, matr
 
 ## 感測資料與座標
 
-沿用 [LabActivity](../lab/src/main/java/dev/upnp/lab/LabActivity.java) 的 [Android 遊戲旋轉向量](https://developer.android.com/develop/sensors-and-location/sensors/sensors_position#sensors-pos-gamerot)，也可使用一般旋轉向量。加速度計的三軸讀值以 m/s² 表示，陀螺儀以 rad/s 表示角速度。模型使用兩者融合後的姿態，只追蹤旋轉。
+使用[Android 遊戲旋轉向量](https://developer.android.com/develop/sensors-and-location/sensors/sensors_position#sensors-pos-gamerot)，也可使用一般旋轉向量。加速度計的三軸讀值以 m/s² 表示，陀螺儀以 rad/s 表示角速度。模型使用兩者融合後的姿態，只追蹤旋轉。
 
 [旋轉向量](https://developer.android.com/develop/sensors-and-location/sensors/sensors_motion)的四元數順序為 `(x, y, z, w)`。每個分量在 [−1, 1] 內，平方和為 1。`q` 和 `−q` 表示同一姿態。以 [SensorManager.getRotationMatrixFromVector](https://developer.android.com/reference/android/hardware/SensorManager#getRotationMatrixFromVector(float%5B%5D,%20float%5B%5D)) 取得按列儲存的 3×3 旋轉矩陣。
 
@@ -100,5 +100,3 @@ f = v · (−back)
 sh docs/vr-head-gestures/run
 sh docs/vr-head-gestures/run 20261217
 ```
-
-資料夾保存本次驗證的版本。要測試專案中目前的[辨識函式](../lab/src/main/java/dev/upnp/lab/HeadGestures.java)和[合成測試](../lab/HeadGestureCheck.java)，使用 `sh lab/run gestures` 或 `sh lab/run gestures 1`。
