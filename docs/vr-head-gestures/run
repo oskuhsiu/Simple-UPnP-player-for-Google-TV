@@ -1,0 +1,26 @@
+set -eu
+cd "$(dirname "$0")"
+out=$(mktemp -d "${TMPDIR:-/tmp}/vr-head-gestures.XXXXXXXX")
+trap 'rm -rf "$out"' EXIT
+
+javac -d "$out" HeadGestures.java HeadGestureCheck.java
+if [ "$#" -gt 0 ]; then
+    for seed in "$@"; do
+        java -cp "$out" dev.upnp.lab.HeadGestureCheck "$seed"
+    done
+    exit 0
+fi
+
+source="${ANDROID_HOME:-$HOME/Library/Android/sdk}/sources/android-37.0/android/hardware/SensorManager.java"
+{
+    printf '%s\n' 'package dev.upnp.lab;' 'final class AndroidSensor {'
+    sed -n '/private static boolean remapCoordinateSystemImpl(/,/^    }$/p; /public static void getRotationMatrixFromVector(/,/^    }$/p' "$source" |
+        sed 's/private static boolean remapCoordinateSystemImpl/static boolean remapCoordinateSystemImpl/'
+    printf '%s\n' '}'
+} > "$out/AndroidSensor.java"
+javac -cp "$out" -d "$out" "$out/AndroidSensor.java" SensorCheck.java Boundary.java
+for seed in 20261217 1 2 3 4 5 6 7 8 9; do
+    java -cp "$out" dev.upnp.lab.HeadGestureCheck "$seed"
+done
+java -cp "$out" dev.upnp.lab.SensorCheck
+java -cp "$out" dev.upnp.lab.Boundary
